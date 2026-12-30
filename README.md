@@ -1,125 +1,53 @@
-# ShockMap — Multi-Sector Supply Chain Intelligence Platform
+# Shockmap
 
-> **"Know which critical inputs will run short — before headlines do."**
+India makes a large share of its own medicines, often from ingredients it buys abroad. Shockmap lets you stop shipments from China, or from one Chinese province, and see which of 20 common medicines lose their imported ingredient.
 
-ShockMap is a high-fidelity, three-engine intelligence platform designed to detect, propagate, and recommend responses to global supply chain disruptions. Originally focused on pharmaceuticals, it has been modernized into a sector-agnostic surface tracking **Pharma APIs, Rare Earth Minerals, and Energy Security (Oil/LNG).**
+Live: LIVE_URL
 
-Built for the **Google AI Hackathon 2026**.
+![The page with all of China stopped](site/og-image.png)
 
----
+## What is real and what is not
 
-## 🛰️ Live Intelligence Flow
+| Part | Status |
+| --- | --- |
+| China's share and dollar value for 90 import lines | Official. Department of Pharmaceuticals, [PIB release 2237414](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2237414), 10 March 2026. Copied to `data/official/pib_2237414_api_imports.csv`. |
+| China's 73.7% share of all bulk drug imports, 2024-25 | Official. [PIB release 2222528](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2222528), 3 February 2026. |
+| Which import line belongs to which medicine (8 of the 20) | My matching, written out in `scripts/build_site_data.py`. |
+| Shares for the other 12 medicines | Estimates typed in for a hackathon. No source was kept. |
+| Which province makes which ingredient | Estimates, same as above. |
+| Whether a medicine has a substitute, stock days, resupply time | Assumptions. The page has sliders for them. |
 
-```mermaid
-graph TD
-    A[GDELT Global News Feed] -->|Polls every 15m| B(Engine 1: Signal Extraction)
-    B -->|Gemini 2.5 Flash NER| C{Structured Shock}
-    
-    subgraph "The Intelligence Core"
-        C --> D(Engine 2: Propagation Graph)
-        D -->|Personalized PageRank| E[Downstream Risk Score]
-        D -->|Louvain Clustering| F[Supply Communities]
-    end
-    
-    subgraph "Domestic Logistics"
-        E --> G(Domestic Routing API)
-        G -->|Shortest Path| H[Optimal Port-to-Hospital Route]
-        G -->|Bottleneck Analysis| I[Alternate Logistics Path]
-    end
-    
-    subgraph "Action Intelligence"
-        E --> J(Engine 3: RAG Analyst)
-        J -->|Qdrant Knowledge Retrieval| K[Grounded Action Plan]
-    end
-    
-    K --> L((React Intelligence Surface))
-    H --> L
-    F --> L
-```
+These are shares of imports, not of everything India uses. Losing 90% of the imports of an ingredient does not mean losing 90% of the medicine. The page is a what-if tool. It does not follow the news or predict shortages.
 
----
+## How the score works
 
-## 🏗️ 3-Engine Architecture
+    score = imports lost x (1 - substitute) x e^(-stock days / resupply days)
 
-### Engine 1 — Signal Ingestion & Extraction
-- **Polling**: Scrapes GDELT every 15 minutes for 64 supply-critical keywords.
-- **NER (Gemini 2.5 Flash)**: Extracts structured data from raw news: `province`, `severity`, `event_type` (shutdown, export_ban, etc.).
-- **Sector Filtering**: Automatically routes signals to Pharma, Rare Earth, or Energy pipelines.
+This keeps the formula from the original backend (`backend/app/services/graph_service.py`) with three changes:
 
-### Engine 2 — Graph Propagation & Clustering
-- **Graph Topology**: 20 Pharma APIs, 8 Rare Earths, 16 Energy nodes, 34 Source Provinces.
-- **Mathematics**: Runs **Personalized PageRank** to model how a localized shock (e.g., Hebei factory fire) cascades into national drug shortages.
-- **Community Detection**: Uses **Louvain** to surface hidden supply dependencies between uncorrelated sectors.
+- Imports lost are read straight from the graph. The backend used PageRank and then divided by the highest value in each run, so scores for two provinces could not be compared.
+- If two provinces make an ingredient, China's share is split between them. The backend gave the full share to both.
+- The boost for being in the same graph cluster is gone, because its size was arbitrary.
 
-### Engine 3 — RAG Action Intelligence
-- **Knowledge Base**: 2,400+ entries across NLEM, SARS-2003 playbooks, CDSCO policies, and custom logistics benchmarks.
-- **Retrieval**: Uses Gemini Embeddings + Qdrant Cloud.
-- **Output**: Generates specific, grounded procurement advice — including supplier alternatives and emergency lead times.
+Two links in the seed data had the chemistry wrong and are not used: amoxicillin from ampicillin, and penicillin G from 6-APA (6-APA is made from penicillin G).
 
----
+## Run it
 
-## 🧪 Geopolitical Scenarios & Domestic Routing
+The site is plain HTML, CSS and JavaScript with no build step, no keys and no outside requests.
 
-### ⚓ Hormuz Crisis Tracker
-Simulates a 59-day blockade of the Strait of Hormuz. 
-- **Impact**: Brent Crude spike to $118/bbl, tanker diversion (+18 days), and 34% increase in pharma cold-chain costs.
-- **Refinery Watch**: Real-time utilization tracking (e.g., Reliance Jamnagar at 64% capacity).
+    python scripts/build_site_data.py
+    python -m http.server 8000 --directory site
 
-### 🚛 India In-Depth (Domestic Supply Chain)
-Full internal logistics visibility for critical APIs:
-- **Node Flow**: Port → CWC Warehouse → Formulation Plant (Cipla, Dr Reddy's, etc.) → Regional Distributor → Hospital.
-- **Dynamic Routing**: Automatic rerouting around bottlenecks like JNPT congestion or Baddi Pharma Hub stockouts.
+Then open http://localhost:8000. The first line is only needed after changing the data. To run the tests (Node 20 or newer):
 
----
+    node --test tests/site.test.mjs
 
-## 🛠️ Tech Stack
+## The hackathon version
 
-- **Backend**: Python 3.11, FastAPI, Uvicorn.
-- **AI/ML**: Google GenAI (Gemini 2.5 Flash), NetworkX (Graph Math).
-- **Vector DB**: Qdrant Cloud (RAG Storage).
-- **Frontend**: React 19, Vite, Recharts (Data Viz), CesiumJS (3D Globe).
-- **Maps**: ISRO Bhuvan (WMS), OlaMaps, MapMyIndia (Mappls).
+`backend/`, `frontend/`, `ingestion/`, `graph/` and `ml/` hold the first version, built for the Google AI Hackathon 2026 with FastAPI, networkx, Gemini, Qdrant, React and CesiumJS. It needs its own API keys and is not what the live site runs. The Cesium globe reads its token from `VITE_CESIUM_ION_TOKEN`.
 
----
+Its alerts, news items, regulator notices, demo scenarios and COVID backtest are made up for the demo, even where they name real places, companies or agencies. See `backend/data/seed/README.md`. Older notes in this repository describe plans and features that were not all built, and no graph neural network was ever trained.
 
-## 🚀 Running Locally
+## Licence
 
-### 1. Prerequisites
-- Gemini API Key ([AI Studio](https://aistudio.google.com/))
-- Qdrant Cloud Credentials
-
-### 2. Backend Setup
-```bash
-cd backend
-pip install -r requirements.txt
-# Set Env Vars
-$env:GEMINI_API_KEY="your-key"
-$env:QDRANT_URL="your-qdrant-url"
-$env:QDRANT_API_KEY="your-qdrant-key"
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-
-### 3. Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Navigate to `http://localhost:5173`.
-
----
-
-## 🔮 Roadmap & Future Upgrades
-
-- **[ ] GNN Propagation (v3.0)**: Transition from PageRank to Graph Neural Networks (GNN) for predictive temporal risk modeling.
-- **[ ] Multi-Agent Procurement**: Deploy Gemini agents to automatically negotiate "emergency reservations" with alternate suppliers via API.
-- **[ ] Dynamic HHI**: Live Herfindahl-Hirschman Index monitoring for every Indian state's import concentration.
-- **[ ] Digital Twin Integration**: Sync with real-time port telemetry (AIS data) for minute-by-minute container tracking.
-
----
-
-## 📜 License & Credits
-Built by **ShockMap Intelligence Team** for the Google AI Hackathon.
-License: MIT.
-
-*ShockMap demonstrates that Palantir-grade supply intelligence is achievable using open signals, graph mathematics, and grounded LLM reasoning.*
+MIT, see `LICENSE`. The Public Sans font is under the SIL Open Font License (`site/fonts/OFL.txt`). The import figures belong to the Government of India.

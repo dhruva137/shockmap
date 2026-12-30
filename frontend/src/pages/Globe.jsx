@@ -184,7 +184,7 @@ export default function GlobeView() {
     const ionToken = import.meta.env.VITE_CESIUM_ION_TOKEN;
     C.Ion.defaultAccessToken = (ionToken && !ionToken.startsWith('YOUR_'))
       ? ionToken
-      : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiJlYWE1OWUxNy1mMWZiLTQzYjYtYTQ0OS1kMWFjYmFkNjc5YzciLCJpZCI6NTc3MzMsImlhdCI6MTYyMjgyMDc5Mn0.XcKpgANiY19MC4bdFUXMVEBToBmqS8kuYpUlxJHYZxk'; // Cesium public demo token
+      : import.meta.env.VITE_CESIUM_ION_TOKEN || ''; // Cesium public demo token
 
     const viewer = new C.Viewer(mountRef.current, {
       // ArcGIS satellite base

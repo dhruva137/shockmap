@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shockmap: Indian medicines and Chinese ingredients</title>
+<meta name="description" content="Stop shipments from China, or from one province, and see which Indian medicines lose their imported ingredient. Uses India's official import figures for 2024-25.">
+<meta property="og:title" content="Shockmap: Indian medicines and Chinese ingredients">
+<meta property="og:description" content="Stop shipments from China, or from one province, and see which Indian medicines lose their imported ingredient.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="LIVE_URL/og-image.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the tool</a>
+<header>
+  <strong>Shockmap</strong>
+  <nav aria-label="Page">
+    <a href="#score">Shock score</a>
+    <a href="#lines">All 90 import lines</a>
+    <a href="#real">What is real</a>
+    <a href="https://github.com/dhruva137/shockmap">Code</a>
+  </nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>If China stopped shipping drug ingredients, which Indian medicines would be hit?</h1>
+    <p>China supplied 73.7% of the bulk drugs and drug intermediates India imported in 2024-25, by value. For some medicines it is nearly all of them. Pick what stops.</p>
+  </section>
+
+  <section id="tool" aria-label="Stop shipments and see what is lost">
+    <div class="controls">
+      <h2>Stop shipments from</h2>
+      <div id="provinces"></div>
+      <div class="both"><button type="button" id="all">All of China</button><button type="button" id="none">Nothing</button></div>
+      <p class="note">Which province makes what is an estimate with no recorded source. The total for China is official for the first eight medicines.</p>
+    </div>
+    <svg id="links" aria-hidden="true"></svg>
+    <div class="results">
+      <p id="summary" role="status"></p>
+      <p class="key">
+        <span>One strip is all of India's imports of the ingredient, ten tablets of 10% each.</span>
+        <span><i class="k-cn"></i>from China</span>
+        <span><i class="k-out"></i>stopped</span>
+        <span><i class="k-ot"></i>from elsewhere</span>
+      </p>
+      <h3 id="official-title"></h3>
+      <ul id="official"></ul>
+      <h3>Estimates from the original project, no source kept</h3>
+      <ul id="estimates"></ul>
+    </div>
+  </section>
+
+  <section id="score">
+    <h2>Losing imports is not the same as running out</h2>
+    <p class="text">A medicine hurts more when nothing can stand in for it and when little stock is held. The shock score multiplies the imports lost by both. The stock and replacement values below are assumptions, not measurements, so move them and see whether the order changes.</p>
+    <div class="sliders">
+      <label for="stock">Stock of the most essential medicines <output id="stock-out"></output><input id="stock" type="range" min="5" max="120" step="5"></label>
+      <label for="resupply">Time to bring in another supplier <output id="resupply-out"></output><input id="resupply" type="range" min="15" max="365" step="5"></label>
+      <label for="substitute">How much a substitute medicine helps <output id="substitute-out"></output><input id="substitute" type="range" min="0" max="90" step="5"></label>
+    </div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Shock score table">
+      <table id="scores">
+        <thead><tr><th scope="col">Medicine</th><th scope="col">Imports lost</th><th scope="col" class="wide">Substitute</th><th scope="col" class="wide">Stock</th><th scope="col">Shock score</th><th scope="col">In the top five</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="text small">The last column reruns the sum 1,000 times. Each run changes the replacement values and the estimated shares by up to 30% and the stock by up to double or half. A medicine near 1,000 stayed in the top five in almost every run.</p>
+  </section>
+
+  <section id="lines">
+    <h2>All 90 import lines</h2>
+    <p class="text">Every import line where China supplied 70% or more of India's imports in 2023-24 or 2024-25, as given to the Rajya Sabha in March 2026. Names are spelled as in the release.</p>
+    <div class="filter">
+      <label for="find">Find an ingredient</label><input id="find" type="search" autocomplete="off">
+      <label for="order">Order by</label><select id="order"><option value="usd25">Value, 2024-25</option><option value="share25">China's share, 2024-25</option><option value="rise">Rise in share since 2023-24</option></select>
+      <span id="count" role="status"></span>
+    </div>
+    <div class="scroll tall" tabindex="0" role="region" aria-label="Import lines table">
+      <table id="table">
+        <thead><tr><th scope="col">Ingredient</th><th scope="col" class="wide">Import code</th><th scope="col">From China, US$ million</th><th scope="col" class="wide">Share 2023-24</th><th scope="col">Share 2024-25</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="real">
+    <h2>What is real and what is not</h2>
+    <dl>
+      <dt>Official</dt>
+      <dd>China's share and dollar value for every import line. Source: Department of Pharmaceuticals, <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2237414">release 2237414</a>, 10 March 2026, using DGCI&amp;S trade data. The 73.7% total is from <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2222528">release 2222528</a>, 3 February 2026.</dd>
+      <dt>My matching</dt>
+      <dd>Tying an import line to a medicine. Some lines are the drug itself. Others are what it is made from, such as 6-APA for amoxicillin. An import line can also feed other medicines.</dd>
+      <dt>Estimates</dt>
+      <dd>The twelve shares marked as estimates, and every link between a province and an ingredient. They were typed in for a hackathon in 2026 and no source was kept. Where two provinces are listed, the share is split evenly.</dd>
+      <dt>Assumptions</dt>
+      <dd>Which medicines have a substitute, stock days, resupply time and how far a substitute helps.</dd>
+      <dt>Not covered</dt>
+      <dd>What India makes for itself. These are shares of imports, so losing 90% of imports does not mean losing 90% of the medicine. This is a what-if tool. It does not watch the news, and it does not predict shortages or give medical advice.</dd>
+    </dl>
+  </section>
+</main>
+<footer><p>Made by Dhruva P Gowda. The code is on <a href="https://github.com/dhruva137/shockmap">GitHub</a> under the MIT licence.</p></footer>
+<noscript><p class="noscript">This page needs JavaScript to run the model.</p></noscript>
+</body>
+</html>
