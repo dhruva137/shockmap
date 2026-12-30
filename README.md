@@ -2,7 +2,7 @@
 
 India makes a large share of its own medicines, often from ingredients it buys abroad. Shockmap lets you stop shipments from China, or from one Chinese province, and see which of 20 common medicines lose their imported ingredient.
 
-Live: LIVE_URL
+Live: https://shockmap.vercel.app
 
 ![The page with all of China stopped](site/og-image.png)
 
